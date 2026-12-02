@@ -10,7 +10,661 @@ body{display:grid;grid-template:auto 1fr auto/208px 1fr;height:100vh}
 header{grid-column:1/3;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 10px;background:var(--p);border-bottom:1px solid var(--l)}
 aside{background:var(--p);border-right:1px solid var(--l);padding:8px;overflow:auto}
 main{position:relative;min-width:0;min-height:0}
+canvas{position:absolute;inset:0;wi<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>만능기판 설계</title>
+<style>
+:root{--bg:#14171c;--p:#1b1f26;--l:#2b313b;--t:#dde3ea;--d:#8b95a3;--a:#4fc3f7}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--t);font:13px/1.4 "Pretendard","Malgun Gothic",system-ui,sans-serif}
+body{display:grid;grid-template:auto 1fr auto/208px 1fr;height:100vh}
+header{grid-column:1/3;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 10px;background:var(--p);border-bottom:1px solid var(--l)}
+aside{background:var(--p);border-right:1px solid var(--l);padding:8px;overflow:auto}
+main{position:relative;min-width:0;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+footer{grid-column:1/3;padding:4px 10px;background:var(--p);border-top:1px solid var(--l);color:var(--d);display:flex;justify-content:space-between;gap:10px}
+button,input{font:inherit;color:var(--t);background:var(--l);border:1px solid #3a424e;border-radius:5px;padding:4px 8px}
+button{cursor:pointer}button:hover{border-color:var(--a)}
+button.on{background:#0f4c66;border-color:var(--a)}
+input[type=number]{width:58px}
+input[type=color]{padding:0;width:30px;height:26px}
+h4{margin:12px 0 5px;font-size:12px;color:var(--d);font-weight:600}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.g button{text-align:left}
+label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:4px 0}
+#props input:not([type=number]){width:100px}
+.h{margin:0 0 4px;color:var(--d)}
+.sw2{width:18px;height:18px;padding:0;border-radius:50%;margin-right:3px;vertical-align:-4px}
+#help,#sv{position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:center;justify-content:center}#help[hidden],#sv[hidden]{display:none}
+.opt{border:1px solid var(--l);border-radius:8px;padding:10px 12px;margin:8px 0;display:flex;justify-content:space-between;gap:14px;align-items:center}.opt p{margin:2px 0 0;color:var(--d);font-size:12px}.opt b{color:var(--t)}.opt button{white-space:nowrap}
+.ei{cursor:pointer;padding:3px 5px;border-radius:4px;font-size:12px;margin-top:2px}.ei.error{color:#ff8a80}.ei.warn{color:#ffd180}.ei.info{color:#90caf9}.ei.on{background:#0f4c66}#eopts label{font-size:12px;margin:2px 0}
+.hb{background:var(--p);border:1px solid var(--l);border-radius:8px;max-width:780px;width:92vw;max-height:88vh;overflow:auto;padding:14px 22px 20px;position:relative}
+.hb h2{margin:0 0 8px}.hb h3{margin:16px 0 4px;color:var(--a);font-size:14px}.hb p{margin:4px 0}.hb ul{margin:4px 0;padding-left:20px}
+.hb table{border-collapse:collapse;width:100%}.hb td{border-bottom:1px solid var(--l);padding:3px 6px;vertical-align:top}.hb td:first-child{white-space:nowrap;color:#ffd54f;width:220px}
+.warn{background:#3a2a10;border:1px solid #8a6a20;border-radius:6px;padding:8px 12px}#hx{position:absolute;top:10px;right:12px}
+.row{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+#toast{position:fixed;bottom:44px;left:50%;transform:translateX(-50%);background:#0f4c66;border:1px solid var(--a);padding:6px 12px;border-radius:6px;opacity:0;transition:.2s;pointer-events:none;z-index:9}#toast.on{opacity:1}
+.sw{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #fff8;margin-right:5px;vertical-align:-1px}
+b{font-weight:600;color:var(--a)}
+@media(max-width:700px){body{grid-template-columns:150px 1fr}}
+</style></head><body>
+<header>
+ <span>가로 <input id=bw type=number min=2 max=200> × 세로 <input id=bh type=number min=2 max=200> 구멍</span>
+ <label style="display:inline-flex;gap:4px;margin:0"><input id=bd type=checkbox> 양면</label>
+ <label style="display:inline-flex;gap:4px;margin:0"><input id=bnm type=checkbox> 이름 모두 표시</label>
+ <span>기판색 <span id=bcp></span><input id=bc type=color></span>
+ <button id=bf>뒤집기 (F)</button><span id=side><b>부품면</b></span>
+ <button id=bu>↶</button><button id=br>↷</button><button id=bfit>화면 맞춤</button>
+ <span style="flex:1"></span>
+ <button id=ber>검사</button><button id=bh2>도움말</button><button id=bs>저장</button><button id=bl>불러오기</button><button id=bn>새로</button>
+ <input id=fi type=file accept=".json" hidden>
+</header>
+<aside>
+ <h4>도구</h4>
+ <div class=g>
+  <button data-m=select>선택</button><button data-m=wire>납땜선</button>
+  <button data-m=jumper>점퍼선</button><button data-m=label>라벨</button><button data-m=nc>NC</button>
+ </div>
+ <h4>부품 (부품면)</h4><div class=g id=parts></div>
+ <h4>라벨 색 (클릭 후 구멍 클릭)</h4><div id=chips class=g></div>
+ <div class=row><input id=ln placeholder="이름" style="width:70px"><input id=lc type=color value="#ff6f00"><button id=la>추가</button><button id=le>수정</button><button id=ld>삭제</button></div>
+ <h4>선택한 항목</h4><div id=props></div>
+<h4 id=eh>검사 (ERC)</h4><div class=row style="margin-top:0"><button id=erun>검사 실행</button><button id=eclr>표시 지우기</button></div>
+ <details style="margin-top:6px"><summary style="cursor:pointer;color:var(--d)">검사 항목 켜기/끄기</summary><div id=eopts></div></details><div id=eres></div>
+</aside>
+<main><canvas id=cv></canvas></main>
+<footer><span id=hint></span><span id=pos></span></footer>
+<div id=toast></div>
+<div id=sv hidden><div class=hb><button id=sx style="position:absolute;top:10px;right:12px">닫기 ✕</button><h2>저장</h2>
+<p class=h>형식을 고르세요. Chrome·Edge에서는 파일 이름과 위치를 고르는 저장 창이 열리고, 그 밖의 브라우저는 다운로드 폴더에 저장됩니다.</p><div id=svl></div></div></div>
+<div id=help hidden><div class=hb><button id=hx>닫기 ✕</button><h2>도움말</h2>
+<div class=warn><b style="color:#ffcc80">⚠ 안내</b><p>이 프로그램은 AI(Claude)가 작성한 것으로 오류가 있을 수 있습니다. 설계 결과의 정확성과 안전성을 보장하지 않으며, 사용으로 생기는 어떠한 문제나 손해에 대해서도 작성자와 AI 제공자는 법적 책임을 지지 않습니다. 실제 제작이나 전원 인가 전에는 반드시 직접 확인하세요.</p></div>
+<h3>기본 사용법</h3><ul>
+<li>상단에서 기판의 가로·세로 구멍 수를 정하고, 필요하면 <b>양면</b>과 <b>기판색</b>을 고릅니다. 구멍 간격은 2.54mm로 고정입니다.</li>
+<li>왼쪽 <b>부품</b> 버튼을 누르고 기판을 클릭하면 배치됩니다(연속 배치, 우클릭이나 Esc로 종료). 배치한 부품은 선택하면 오른쪽에서 이름, 값, 리드 간격, 핀 수 등을 바꿉니다.</li>
+<li><b>납땜선</b> 도구로 구멍을 차례로 클릭해 선을 그립니다. 양면 기판은 지금 보는 면에, 단면 기판은 납땜면에 그려지며 반대면에서는 점선으로 보입니다.</li>
+<li><b>납땜선 세밀 조절</b>: 납땜선을 두 번 클릭하면(선택한 뒤 한 번 더) 꺾임점이 나타납니다. 점을 끌어 옮기고, ◇를 끌어 점을 추가하고, 점을 더블클릭하거나 Delete로 지웁니다.</li>
+<li><b>점퍼선</b>은 부품면 위의 자유 곡선입니다. 두 구멍을 클릭해 만들고, 선택한 뒤 가운데 점을 끌면 휘어집니다. 납땜선보다 굵게 표시됩니다.</li>
+<li><b>라벨</b>: 색을 고르고 구멍을 클릭하면 그 구멍과 연결된 모든 선이 그 색이 됩니다(VCC 빨강, GND 검정 등). 연결은 같은 면의 납땜선끼리는 십자(+)나 T자로 닿거나 겹치기만 해도 하나로 연결되고, 하나의 선처럼 보입니다. 점퍼선은 다른 선을 가로질러도 연결되지 않고 끝이 꽂힌 구멍에서만 연결됩니다. 같은 이름의 라벨은 떨어져 있어도 같은 넷입니다. 부품을 거쳐서는 색이 퍼지지 않습니다.</li>
+<li><b>저항</b>의 값(10k, 4.7k, 2M2, 220, 0.47 등)을 입력하면 색띠가 바뀝니다. 4/5밴드 전환 가능하며, 읽을 수 없는 값은 기본 띠로 둡니다.</li>
+<li><b>IC</b>는 핀 수와 열 간격을 정할 수 있고, 새로 꺼낸 IC는 홈이 왼쪽에 오는 가로 방향이며, 1번 핀은 왼쪽 아래에서 시작해 반시계 방향으로 번호가 매겨집니다. IC 이름은 부품과 함께 회전하므로 글자 방향으로 실제 방향을 알 수 있습니다. 납땜면에서는 1번 핀에 노란 네모가 표시됩니다.</li>
+<li>저항, 콘덴서, 인덕터, 가변저항의 값에는 단위가 자동으로 표시됩니다(10k→10kΩ, 100n→100nF, 10u→10µH). 접두어 없이 숫자만 쓰면 저항 Ω, 세라믹 C pF, 전해 C µF, 인덕터 µH로 봅니다.</li>
+<li><b>가변저항·트랜지스터</b>는 속성창에서 가운데 핀을 일렬 / 한 칸 위 / 한 칸 아래로 정할 수 있습니다(부품을 회전하면 같이 돕니다).</li>
+<li><b>7세그먼트</b>는 핀이 위아래 두 줄이고 1번은 왼쪽 아래입니다(아래 줄 1~5 왼쪽→오른쪽, 위 줄 6~10 오른쪽→왼쪽). 행 간격은 속성창에서 바꿉니다.</li>
+<li><b>홀 번호</b>: 열 번호는 부품면에서 오른쪽이 1번, 행 번호는 위에서 아래로 1번부터입니다. 납땜면으로 뒤집으면 열이 왼쪽에서 시작합니다.</li>
+<li><b>이름과 종류</b>: 모든 부품에 이름(R1, U1 등)을 직접 정하거나 비워 두면 배치 순서대로 자동으로 붙습니다(저항 R, 인덕터 L, 콘덴서 C, 다이오드·LED D, 트랜지스터 Q, 가변저항 RV, 핀헤더 J, IC U, 7세그먼트 DS). 자동 이름은 상단 <b>이름 모두 표시</b>를 켜야 보이고, 직접 입력한 이름은 항상 보입니다. IC의 종류를 비워 두면 7400으로 봅니다.</li>
+<li>부품 핀을 납땜선 중간 구멍에 올려도 그 선에 연결된 것으로 봅니다(끝점이 아니어도 됩니다).</li>
+<li><b>NC</b>: NC 도구로 부품 핀을 클릭하면 X 표시가 되어 "연결 안 함"으로 처리됩니다. 다시 클릭하면 해제됩니다.</li>
+<li><b>검사(ERC)</b>: 상단 <b>검사</b> 버튼이나 왼쪽 아래 패널에서 실행합니다. 합선 위험(서로 다른 라벨이 한 넷), 이름 중복, 핀 하나만 연결된 선, 한 구멍에 여러 핀, 부품 겹침, NC 핀 연결, 연결 없는 핀(정보)을 찾고, 결과를 클릭하면 그 위치로 이동합니다. 항목은 끄고 켤 수 있습니다.</li>
+<li><b>저장</b> 버튼을 누르면 형식 선택 창이 열립니다. JSON(작업 파일), PNG(지금 보고 있는 면), 넷리스트 KiCad(.net) / OrCAD Telesis(.tel) / CSV 중에서 고릅니다. 넷리스트는 저장 전에 ERC를 실행하고, 핀이 2개 이상 이어진 연결만 내보냅니다. 다이오드·LED는 핀 1=캐소드(K), 핀 2=애노드(A)이고, 트랜지스터는 위치 번호 1~3에 속성창의 핀 순서(E-B-C 등) 이름이 붙습니다.</li>
+<li>작업은 브라우저에 자동 저장됩니다. 중요한 작업은 <b>저장</b>에서 JSON 파일로 받아 두세요.</li></ul>
+<h3>단축키</h3><table>
+<tr><td>F</td><td>부품면/납땜면 뒤집기 (선택한 항목이나 화면 중앙 기준)</td></tr>
+<tr><td>R</td><td>선택 항목 90° 회전 (여러 개면 묶음 중심 기준, 배치 중이면 미리보기 회전)</td></tr>
+<tr><td>Delete / Backspace</td><td>선택 삭제 (선 점 편집 중 점을 선택했으면 그 점 삭제)</td></tr>
+<tr><td>Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z)</td><td>되돌리기 / 다시 실행</td></tr>
+<tr><td>Ctrl+A</td><td>전체 선택</td></tr>
+<tr><td>Ctrl+C / X / V</td><td>복사 / 잘라내기 / 붙여넣기 (라벨 제외, 붙여넣기는 클릭해서 위치 지정)</td></tr>
+<tr><td>Enter</td><td>납땜선 그리기 끝내기</td></tr>
+<tr><td>Esc</td><td>그리기·배치·붙여넣기 취소, 선택 도구로 복귀</td></tr>
+<tr><td>스페이스 + 드래그</td><td>화면 이동</td></tr></table>
+<h3>마우스 조작</h3><table>
+<tr><td>휠</td><td>확대 / 축소</td></tr>
+<tr><td>빈 곳 드래그, 휠 클릭 드래그</td><td>화면 이동 (선택 도구)</td></tr>
+<tr><td>클릭</td><td>선택. Ctrl+클릭은 추가/제외</td></tr>
+<tr><td>Shift+클릭 / Shift+드래그</td><td>선택에 추가 / 영역 선택: 왼쪽→오른쪽으로 끌면 완전히 안에 든 것만, 오른쪽→왼쪽으로 끌면 걸친 것도 선택 (실선 / 점선 사각형으로 구분)</td></tr>
+<tr><td>납땜선 두 번 클릭 (선택 후 한 번 더)</td><td>점 편집: 점을 끌어 이동, ◇를 끌어 새 꺾임점 추가, 점 더블클릭이나 Delete로 점 삭제</td></tr>
+<tr><td>드래그로 이동</td><td>부품을 옮기면 닿은 선이 따라 늘어나고, 선을 옮기면 부품·다른 선에 닿은 점은 고정됩니다</td></tr>
+<tr><td>Alt + 드래그</td><td>연결을 끊고 통째로 이동</td></tr>
+<tr><td>더블클릭 / 우클릭</td><td>납땜선 끝내기 / 현재 도구 종료</td></tr></table>
+<h3>알아 두세요</h3><ul><li>이 도구는 배치와 배선 설계용이며 회로 시뮬레이션이나 전기적 검사는 하지 않습니다.</li><li>저장은 브라우저(localStorage)와 JSON 파일에 됩니다. 브라우저 데이터를 지우면 자동 저장이 사라집니다.</li></ul>
+</div></div>
+<script>
+const $=s=>document.querySelector(s),cv=$('#cv'),ctx=cv.getContext('2d');
+const KEY='perfboard-v1:'+location.pathname;
+// 부품 정의 목록 (가변저항 POT 및 7세그먼트 SEG7 추가)
+const DEF={
+  R:{n:'저항',span:3},
+  L:{n:'인덕터',span:3},
+  C:{n:'세라믹 C',span:2},
+  CE:{n:'전해 C',span:2},
+  D:{n:'다이오드',span:3},
+  LED:{n:'LED',span:1},
+  Q:{n:'트랜지스터'},
+  POT:{n:'가변저항',span:2},
+  SEG7:{n:'7세그먼트',w:6,pins:10,hz:true},
+  HDR:{n:'핀헤더',pins:4},
+  IC:{n:'IC (DIP)',pins:14,w:3,v:'7400',hz:true}
+};
+const PRE=[['VCC','#e53935'],['GND','#111111'],['3.3V','#fb8c00'],['5V','#fdd835'],['-V','#1e88e5'],['신호1','#43a047'],['신호2','#00acc1'],['신호3','#8e24aa']];
+const HINT={select:'부품·점퍼선·납땜선을 어느 면에서든 선택합니다. Shift+클릭/드래그 추가 선택(→ 완전히 안, ← 걸치면) · Ctrl+클릭 추가/제외 · Ctrl+C/X/V 복사 · 선택한 선 한 번 더 클릭: 점 편집 · Alt+드래그 연결 해제 이동 · R 회전 · Delete 삭제 · 빈 곳 드래그 이동',
+wire:'구멍을 차례로 클릭해 선을 그립니다. 더블클릭 / Enter / 우클릭으로 끝, Esc 취소. 양면 기판은 지금 보는 면에, 단면 기판은 납땜면에 그려지고 반대면에서는 점선으로 보입니다',
+jumper:'시작 구멍과 끝 구멍을 클릭합니다. 선택 도구로 가운데 점을 끌면 자유롭게 휘어집니다',
+label:'고른 색을 구멍에 클릭하면 연결된 선 및 부품 핀 전체가 그 색이 됩니다. "지우기"로 해제',
+paste:'클릭하면 붙여넣습니다 (라벨 제외). 우클릭 / Esc 취소',
+nc:'NC(연결 안 함)로 표시할 부품 핀을 클릭합니다. 다시 클릭하면 해제. NC 핀은 ERC의 "연결 없는 핀" 정보에 뜨지 않습니다',
+place:'클릭하면 배치합니다. R 회전 · 우클릭 / Esc 종료'};
+let st={W:30,H:20,parts:[],wires:[],jumpers:[],labels:{},nid:1,pre:null,ver:3};
+let hist=[],hi=-1,view='top',m=1,mt=1,S=28,ox=0,oy=0,cw=0,ch=0,dpr=1,anim=null,raf=0,netC=null;
+let mode='select',ptype=null,prot=0,sels=[],clip=null,pasteD=null,drawSide='bottom',gpiv=null,cur={n:'VCC',c:'#e53935'},snapH=null,mw=[0,0],drawPts=[],jpA=null,drag=null,space=false,pin=null;
+const isSel=(k,id)=>sels.some(q=>q.k===k&&q.id===id),pt=a=>({x:a[0],y:a[1]}),wl=sd=>st.wires.filter(w=>(w.side||'bottom')===sd);
+const BC=()=>st.bc||'#245c37',VT=['R','L','C','CE','D','LED','POT'];
+const mix=(h,t,f)=>'#'+[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16);return Math.round(v+((t?255:0)-v)*f).toString(16).padStart(2,'0')}).join('');
+const ink=()=>lum(BC())>.55?'#1d2a20':'#9fd4b0';
+/* 저항 색띠 */
+const RC=['#111','#7b3f00','#d32f2f','#fb8c00','#fdd835','#2e7d32','#1565c0','#7b1fa2','#888','#eee'],GOLD='#d4af37',SIL='#c0c0c0';
+function parseOhm(t){t=String(t||'').replace(/\s|Ω|ohm|옴/gi,'');if(!t)return null;let v;const a=t.match(/^(\d+)([RrkKMG])(\d*)$/);
+ if(a)v=parseFloat(a[1]+'.'+(a[3]||'0'))*{R:1,r:1,k:1e3,K:1e3,M:1e6,G:1e9}[a[2]];
+ else{const b=t.match(/^(\d*\.?\d+)([kKMG]?)$/);if(!b)return null;v=parseFloat(b[1])*{'':1,k:1e3,K:1e3,M:1e6,G:1e9}[b[2]]}
+ return isFinite(v)&&v>0?v:null}
+function rBands(p){const v=parseOhm(p.v);if(!v)return null;const five=p.bands===5,nd=five?3:2;let e=Math.floor(Math.log10(v)+1e-9),sg=Math.round(v/Math.pow(10,e-nd+1));
+ if(sg>=Math.pow(10,nd)){sg=Math.round(sg/10);e++}if(Math.abs(sg*Math.pow(10,e-nd+1)-v)/v>1e-6)return null;const mu=e-nd+1;if(mu<-2||mu>9)return null;
+ return[...String(sg).padStart(nd,'0').split('').map(c=>RC[+c]),mu===-1?GOLD:mu===-2?SIL:RC[mu],five?RC[1]:GOLD]}
+let pe=null;
+let tt;function toast(m_){const e=$('#toast');e.textContent=m_;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2400)}
+const ptrs=new Map(),cx=()=>(st.W-1)/2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rot=(a,b,r)=>[[a,b],[-b,a],[-a,-b],[b,-a]][r];
+const esc=s=>String(s??'').replace(/[&"<>]/g,c=>'&#'+c.charCodeAt(0)+';');
+
+/* ---------- 부품 기하 ---------- */
+function pinsL(p){
+  const t=p.type;
+  if(t==='Q')return[[0,0],[1,p.mid||0],[2,0]];
+  if(t==='POT')return[[0,0],[p.span/2,p.mid||0],[p.span,0]];
+  if(t==='HDR')return Array.from({length:p.pins},(_,i)=>[i,0]);
+  if(t==='SEG7'){const n=p.pins,h=n/2;return Array.from({length:n},(_,k)=>k<h?[k,p.w]:[n-1-k,0])}
+  if(t==='IC'){const n=p.pins,h=n/2;return Array.from({length:n},(_,k)=>p.hz?(k<h?[k,p.w]:[n-1-k,0]):(k<h?[0,k]:[p.w,n-1-k]))}
+  return[[0,0],[p.span,0]];
+}
+const cenL=p=>{const L=pinsL(p),xs=L.map(a=>a[0]),ys=L.map(a=>a[1]);return[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2]};
+const centerW=p=>{const c=cenL(p),r=rot(c[0],c[1],p.rot);return[p.x+r[0],p.y+r[1]]};
+function placeAt(wx,wy){const p={...mk(ptype),rot:prot},c=cenL(p),r=rot(c[0],c[1],prot);p.x=Math.round(wx-r[0]);p.y=Math.round(wy-r[1]);
+ const P=pinsW(p),xs=P.map(a=>a[0]),ys=P.map(a=>a[1]);p.x+=Math.max(0,-Math.min(...xs))-Math.max(0,Math.max(...xs)-(st.W-1));p.y+=Math.max(0,-Math.min(...ys))-Math.max(0,Math.max(...ys)-(st.H-1));return p}
+const pinsW=p=>pinsL(p).map(([a,b])=>{const[r,s]=rot(a,b,p.rot);return[p.x+r,p.y+s]});
+const MG={LED:[.6,1],CE:[.6,.9],Q:[.6,1.1],POT:[.6,1.1],SEG7:[.6,.6]};
+function bbox(p){
+  const L=pinsL(p),xs=L.map(a=>a[0]),ys=L.map(a=>a[1]),g=MG[p.type]||[.55,.6];
+  return[Math.min(...xs)-g[0],Math.min(...ys)-g[1],Math.max(...xs)+g[0],Math.max(...ys)+g[1]];
+}
+function shape(p){
+  const P=new Path2D(),s=p.span,len=Math.min(2.8,Math.max(.8,s-1.4));let f='#888';
+  const bar=h=>P.rect((s-len)/2,-h/2,len,h);
+  switch(p.type){
+    case'R':bar(.7);f='#d9b682';break;
+    case'L':bar(.8);f='#6f4a2c';break;
+    case'D':bar(.6);f='#242424';break;
+    case'C':P.arc(s/2,0,.5,0,6.29);f='#e0a030';break;
+    case'CE':P.arc(s/2,0,.72,0,6.29);f='#1d2b4a';break;
+    case'LED':P.arc(s/2,0,.85,0,6.29);f='rgba(230,50,50,.85)';break;
+    case'Q':{const mi=p.mid||0;if(mi<0)P.arc(1,.35,1.5,Math.PI,0);else if(mi>0)P.arc(1,-.35,1.5,0,Math.PI);else P.arc(1,.2,.95,Math.PI,0);P.closePath();f='#262626';break}
+    case'POT':{const mi=p.mid||0;P.rect(-.5,mi<0?-1.6:mi>0?-.6:-.95,s+1,mi?2.2:1.9)}f='#1976d2';break; // 파란색 정사각형 가변저항
+    case'SEG7':P.rect(-.5,-.6,p.pins/2,p.w+1.2);f='#1a1a1a';break; // 7세그먼트
+    case'HDR':P.rect(-.5,-.5,p.pins,1);f='#1a1a1a';break;
+    case'IC':if(p.hz)P.rect(-.5,.3,p.pins/2,p.w-.6);else P.rect(.3,-.5,p.w-.6,p.pins/2);f='#2a2a2a';break;
+  }
+  return{P,f,len};
+}
+function deco(p,len){
+  const s=p.span,t=p.type;ctx.save();
+  if(t==='R'){const bd=rBands(p),x0=(s-len)/2;
+    if(bd){const n=bd.length;bd.forEach((c,i)=>{const f=i<n-1?(n===4?.18+.17*i:.15+.14*i):(n===4?.84:.86);ctx.fillStyle=c;ctx.fillRect(x0+len*f-.06,-.35,.12,.7)})}
+    else[['#c33',-.28],['#222',-.05],['#d4a000',.18]].forEach(([c,o])=>{ctx.fillStyle=c;ctx.fillRect(s/2+o*len-.06,-.35,.12,.7)})}
+  if(t==='L'){ctx.strokeStyle='#d9a066';ctx.lineWidth=.07;ctx.beginPath();for(let i=-1;i<2;i++){ctx.moveTo(s/2+i*.5+.25,0);ctx.arc(s/2+i*.5,0,.25,0,Math.PI,true)}ctx.stroke()}
+  if(t==='D'){ctx.fillStyle='#ccc';ctx.fillRect(s/2+len/2-.3,-.3,.14,.6)}
+  if(t==='CE'){ctx.fillStyle='#c9d3ee';ctx.fillRect(s/2+.4,-.5,.2,1)}
+  if(t==='LED'){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=.07;ctx.beginPath();ctx.arc(s/2-.1,-.1,.4,3.5,4.7);ctx.stroke();ctx.beginPath();ctx.moveTo(s/2+.8,-.4);ctx.lineTo(s/2+.8,.4);ctx.stroke()}
+  if(t==='POT'){const cy=(p.mid||0)*.5;ctx.fillStyle='#e0e0e0';ctx.beginPath();ctx.arc(s/2,cy,.55,0,6.29);ctx.fill();ctx.strokeStyle='#424242';ctx.lineWidth=.08;ctx.beginPath();ctx.arc(s/2,cy,.35,0,6.29);ctx.stroke();ctx.fillStyle='#424242';ctx.fillRect(s/2-.04,cy-.35,.08,.35)}
+  if(t==='SEG7'){const h=p.pins/2,cx=(h-1)/2,cy=p.w/2,sx=.85,sy=Math.min(1.7,(p.w-1.5)/2);ctx.fillStyle='#2b0000';ctx.fillRect(-.1,.45,h-.8,p.w-.9);
+    ctx.strokeStyle='#e53935';ctx.lineWidth=.26;ctx.lineCap='round';
+    [[-sx+.2,-sy,sx-.2,-sy],[sx,-sy+.2,sx,-.2],[sx,.2,sx,sy-.2],[-sx+.2,sy,sx-.2,sy],[-sx,.2,-sx,sy-.2],[-sx,-sy+.2,-sx,-.2],[-sx+.2,0,sx-.2,0]].forEach(([x1,y1,x2,y2])=>{ctx.beginPath();ctx.moveTo(cx+x1,cy+y1);ctx.lineTo(cx+x2,cy+y2);ctx.stroke()});
+    ctx.fillStyle='#e53935';ctx.beginPath();ctx.arc(cx+1.5,cy+sy,.15,0,6.29);ctx.fill();ctx.fillStyle='#8a8a8a';ctx.beginPath();ctx.arc(0,p.w+.4,.1,0,6.29);ctx.fill()}
+  if(t==='IC'){ctx.fillStyle='#0c0c0c';ctx.beginPath();if(p.hz)ctx.arc(-.5,p.w/2,.28,-Math.PI/2,Math.PI/2);else ctx.arc(p.w/2,-.5,.28,0,Math.PI);ctx.fill();ctx.fillStyle='#8a8a8a';ctx.beginPath();if(p.hz)ctx.arc(.35,p.w-.75,.12,0,6.29);else ctx.arc(.75,.1,.12,0,6.29);ctx.fill()}
+  if(t==='HDR'){ctx.fillStyle='#d4af37';for(let i=0;i<p.pins;i++)ctx.fillRect(i-.18,-.18,.36,.36)}
+  ctx.restore();
+}
+function drawPart(p,a=1){
+  const{P,f,len}=shape(p),bot=m<0;ctx.save();ctx.globalAlpha=a;ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/2);ctx.lineJoin='round';
+  if(bot){
+    ctx.strokeStyle=lum(BC())>.55?'#223':'#dfe6ee';ctx.lineWidth=.07;ctx.setLineDash([.22,.14]);ctx.stroke(P);
+  }else{
+    if(DEF[p.type].span&&p.type!=='POT'){ctx.strokeStyle='#c8ccd2';ctx.lineWidth=.11;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(p.span,0);ctx.stroke()}
+    ctx.fillStyle=f;ctx.fill(P);ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=.05;ctx.stroke(P);deco(p,len);
+    if(p.type!=='HDR'){
+      pinsL(p).forEach(([x,y])=>{
+        const [wx,wy]=rot(x,y,p.rot);
+        const col=colorAt({x:p.x+wx,y:p.y+wy});
+        ctx.fillStyle=(col==='#f2f2f2')?'#d9dde3':col;
+        ctx.beginPath();ctx.arc(x,y,.13,0,6.29);ctx.fill();
+        ctx.strokeStyle='#222';ctx.lineWidth=.03;ctx.stroke();
+      });
+    }
+  }
+  ctx.restore();
+  if((p.type==='IC'||p.type==='SEG7')&&S>=16){
+    pinsL(p).forEach(([x,y],k)=>{const[a,b]=p.type==='SEG7'||p.hz?rot(x,y?y-.5:.5,p.rot):rot(x?x-.5:.5,y,p.rot);T(k+1,p.x+a,p.y+b,.34,bot?ink():'#9ab')});
+    if(bot){const q=pinsL(p)[0],r=rot(q[0],q[1],p.rot);ctx.save();ctx.strokeStyle='#ffd54f';ctx.lineWidth=.09;ctx.strokeRect(p.x+r[0]-.32,p.y+r[1]-.32,.64,.64);ctx.restore()}
+  }
+}
+/* 단위 자동 표시(표시용, 입력값은 그대로) */
+function dispVal(p){let v=String(p.v||'').trim();if(!v)return'';v=v.replace(/(\d)u/,'$1µ');const t=p.type;
+ const U={R:'Ω',POT:'Ω',C:'F',CE:'F',L:'H'}[t];if(!U)return v;
+ if({R:/[Ω]|ohm|옴/i,POT:/[Ω]|ohm|옴/i,C:/[fF]$/,CE:/[fF]$/,L:/[hH]$/}[t].test(v))return v;
+ let m=v.match(/^(\d+)R(\d*)$/);if((t==='R'||t==='POT')&&m)return m[1]+'.'+(m[2]||'0')+U;
+ if(/^[\d.]+$/.test(v))return v+({R:'',POT:'',C:'p',CE:'µ',L:'µ'}[t])+U;
+ if(/^[\d.]+\s*[pnµmkKMG]$|^\d+[pnµmkKMG]\d+$/.test(v))return v+U;return v}
+/* ===== 이름 / 종류 ===== */
+const PFX={R:'R',L:'L',C:'C',CE:'C',D:'D',LED:'D',Q:'Q',POT:'RV',HDR:'J',IC:'U',SEG7:'DS'};
+const KIND0={R:'R',L:'L',C:'C',CE:'CP',D:'DIODE',LED:'LED',Q:'TRANSISTOR',POT:'POT',HDR:'HEADER',IC:'7400',SEG7:'7SEG'};
+let AN=new Map(),ercRes=[],ercSel=-1;
+function autoNames(){const used=new Set(st.parts.filter(p=>p.nm).map(p=>p.nm)),cnt={},map=new Map();
+ st.parts.forEach(p=>{if(p.nm)return;const x=PFX[p.type]||'X';let n=cnt[x]||0,nm;do{n++;nm=x+n}while(used.has(nm));cnt[x]=n;used.add(nm);map.set(p,nm)});return map}
+const effName=(p,M)=>p.nm||(M&&M.get(p))||'?';
+const kindOf=p=>(p.v&&String(p.v).trim())||KIND0[p.type]||p.type;
+const isD=p=>p.type==='D'||p.type==='LED';
+const pinNum=(p,i)=>isD(p)?(i?'1':'2'):String(i+1);
+const pinFn=(p,i)=>isD(p)?(i?'K':'A'):p.type==='Q'?((p.qo||'EBC')[i]||String(i+1)):String(i+1);
+const pinTxt=(p,i,M)=>effName(p,M)+' 핀 '+pinNum(p,i)+((isD(p)||p.type==='Q')?'('+pinFn(p,i)+')':'');
+const devOf=p=>['R','L','C','CE','POT'].includes(p.type)?KIND0[p.type]:kindOf(p);
+const valOf=p=>['R','L','C','CE','POT','D','LED','Q'].includes(p.type)?String(p.v||'').trim():kindOf(p);
+const fpOf=p=>{const t=p.type;return t==='IC'?'DIP'+p.pins:t==='HDR'?'HDR'+p.pins:t==='SEG7'?'SEG7_'+p.pins:t==='Q'?'TO92':t==='POT'?'POT'+p.span:(t==='R'||t==='L'||t==='D')?'AXIAL'+p.span:'RADIAL'+p.span};
+function uniqName(n){if(!n)return n;const used=new Set(st.parts.map(x=>x.nm));if(!used.has(n))return n;const m=n.match(/^(.*?)(\d+)$/),base=m?m[1]:n+'_';let k=m?+m[2]+1:2;while(used.has(base+k))k++;return base+k}
+/* ===== 넷리스트 ===== */
+function buildNet(){const N=nets(),M=autoNames(),G=new Map(),hole=new Map();
+ const grp=r=>{let g=G.get(r);if(!g)G.set(r,g={root:r,pins:[],names:[],lkeys:[]});return g};
+ st.parts.forEach(p=>pinsW(p).forEach(([x,y],i)=>{const k=x+','+y;grp(N.find(k)).pins.push({p,i,x,y,nc:(p.nc||[]).includes(i)});if(!hole.has(k))hole.set(k,[]);hole.get(k).push({p,i})}));
+ Object.entries(st.labels).forEach(([k,l])=>{const g=grp(N.find(k));if(!g.names.includes(l.n))g.names.push(l.n);g.lkeys.push(k)});
+ const nets_=[],used=new Set(Object.values(st.labels).map(l=>l.n));let c=0;
+ G.forEach(g=>{if(g.pins.length>=2)nets_.push(g)});
+ nets_.forEach(g=>{if(g.names.length)g.name=g.names[0];else{let n;do{n='N'+String(++c).padStart(3,'0')}while(used.has(n));g.name=n}});
+ return{N,M,G,hole,nets:nets_,comps:st.parts.map(p=>({p,ref:effName(p,M),dev:devOf(p),val:valOf(p),fp:fpOf(p)}))}}
+const qt=s=>'"'+String(s).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+function kicadText(B){let t='(export (version "E")\n  (design\n    (source "perfboard")\n    (date '+qt(new Date().toISOString())+')\n    (tool "Perfboard Designer"))\n  (components\n';
+ B.comps.forEach(c=>{t+='    (comp (ref '+qt(c.ref)+')\n      (value '+qt(c.val||c.dev)+')\n      (libsource (lib "Perfboard") (part '+qt(c.dev)+') (description '+qt(c.dev)+'))\n      (fields (field (name "Footprint") '+qt(c.fp)+')))\n'});
+ t+='  )\n  (nets\n';
+ B.nets.forEach((g,i)=>{t+='    (net (code '+qt(i+1)+') (name '+qt(g.name)+')\n';g.pins.forEach(pn=>{t+='      (node (ref '+qt(effName(pn.p,B.M))+') (pin '+qt(pinNum(pn.p,pn.i))+') (pinfunction '+qt(pinFn(pn.p,pn.i))+'))\n'});t=t.trimEnd()+')\n'});
+ return t+'  ))\n'}
+const rf=r=>String(r).replace(/[^A-Za-z0-9_]/g,'_'),tq=s=>/^[A-Za-z0-9_.+#]+$/.test(s)?s:"'"+String(s).replace(/'/g,'')+"'";
+function telText(B){let t='$PACKAGES\n';B.comps.forEach(c=>{t+=tq(c.fp)+' ! '+tq(c.dev)+(c.val&&c.val!==c.dev?' ! '+tq(c.val):'')+' ; '+rf(c.ref)+'\n'});
+ t+='$NETS\n';B.nets.forEach(g=>{t+=tq(g.name)+' ; '+g.pins.map(pn=>rf(effName(pn.p,B.M))+'.'+pinNum(pn.p,pn.i)).join(' ')+'\n'});return t+'$END\n'}
+function csvText(B){const e=v=>'"'+String(v).replace(/"/g,'""')+'"',cm=new Map(B.comps.map(c=>[c.p,c]));let t='\ufeffnet,ref,pin,pin_name,device,value\n';
+ B.nets.forEach(g=>g.pins.forEach(pn=>{const c=cm.get(pn.p);t+=[e(g.name),e(c.ref),e(pinNum(pn.p,pn.i)),e(pinFn(pn.p,pn.i)),e(c.dev),e(c.val)].join(',')+'\n'}));return t}
+/* ===== ERC ===== */
+const ERC_RULES=[['short','합선 위험 (서로 다른 라벨이 한 넷에)','error'],['dup','부품 이름 중복','error'],['single','핀 하나만 연결된 선','warn'],['ovpin','한 구멍에 여러 부품 핀','warn'],['ovbody','부품 겹침','warn'],['nc','NC 핀에 연결됨','warn'],['nopin','연결 없는 핀','info']];
+const ercOn=k=>!st.erc||st.erc[k]!==0;
+function runERC(){const B=buildNet(),N=B.N,out=[],add=(rule,sev,msg,pts)=>{if(ercOn(rule))out.push({rule,sev,msg,pts})};
+ B.G.forEach(g=>{if(g.names.length>1)add('short','error','합선 위험: 라벨 '+g.names.join(', ')+' 이(가) 같은 넷에 연결됨',g.lkeys.map(k=>k.split(',').map(Number)))});
+ const seen={};st.parts.forEach(p=>{if(p.nm)(seen[p.nm]=seen[p.nm]||[]).push(p)});
+ Object.entries(seen).forEach(([n,a])=>{if(a.length>1)add('dup','error','부품 이름 중복: '+n+' ('+a.length+'개)',a.map(p=>pinsW(p)[0]))});
+ B.G.forEach(g=>{const np=g.pins.length,hw=N.hasWire.has(g.root),hl=g.names.length>0;
+  if(np===1){const pn=g.pins[0],t=pinTxt(pn.p,pn.i,B.M);if(!pn.nc){if(hw||hl)add('single','warn','핀 하나만 연결된 선: '+t,[[pn.x,pn.y]]);else add('nopin','info','연결 없는 핀: '+t,[[pn.x,pn.y]])}}
+  g.pins.forEach(pn=>{if(pn.nc&&(np>1||hw||hl))add('nc','warn','NC 핀이 연결됨: '+pinTxt(pn.p,pn.i,B.M),[[pn.x,pn.y]])})});
+ B.hole.forEach((a,k)=>{if(new Set(a.map(z=>z.p)).size>1)add('ovpin','warn','한 구멍에 여러 부품 핀: '+a.map(z=>pinTxt(z.p,z.i,B.M)).join(', '),[k.split(',').map(Number)])});
+ const wb=st.parts.map(p=>{const b=bbox(p),c=[[b[0],b[1]],[b[2],b[3]]].map(([x,y])=>{const r=rot(x,y,p.rot);return[p.x+r[0],p.y+r[1]]});return[Math.min(c[0][0],c[1][0])+.45,Math.min(c[0][1],c[1][1])+.45,Math.max(c[0][0],c[1][0])-.45,Math.max(c[0][1],c[1][1])-.45]});
+ for(let i=0;i<wb.length;i++)for(let j=i+1;j<wb.length;j++){const a=wb[i],b=wb[j];if(a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3])add('ovbody','warn','부품 겹침: '+effName(st.parts[i],B.M)+' / '+effName(st.parts[j],B.M),[[(Math.max(a[0],b[0])+Math.min(a[2],b[2]))/2,(Math.max(a[1],b[1])+Math.min(a[3],b[3]))/2]])}
+ const o={error:0,warn:1,info:2};out.sort((a,b)=>o[a.sev]-o[b.sev]);return out}
+function ercRender(){const el=$('#eres'),c={error:0,warn:0,info:0};ercRes.forEach(r=>c[r.sev]++);
+ el.innerHTML='<p class=h>'+(ercRes.length?'오류 '+c.error+' · 경고 '+c.warn+' · 정보 '+c.info:'문제 없음 ✓')+'</p>'+ercRes.map((r,i)=>'<div class="ei '+r.sev+(i===ercSel?' on':'')+'" data-i='+i+'>'+({error:'●',warn:'▲',info:'ℹ'}[r.sev])+' '+esc(r.msg)+'</div>').join('');
+ el.querySelectorAll('.ei').forEach(d=>d.onclick=()=>ercGo(+d.dataset.i))}
+function ercGo(i){ercSel=i;const pt0=ercRes[i].pts[0];if(pt0){ox=cw/2-S*(cx()+mt*(pt0[0]-cx()));oy=ch/2-S*pt0[1]}ercRender();draw()}
+function ercRun(){ercRes=runERC();ercSel=-1;ercRender();draw();return ercRes}
+function labelPart(p){if(m<0)return;const nmT=p.nm||(st.showNames?(AN.get(p)||''):''),
+ vT=VT.includes(p.type)?dispVal(p):p.type==='IC'?(p.v||'7400'):p.v,txt=[nmT,vT].filter(Boolean).join(' ');if(!txt)return;const mi=p.mid||0,big=p.type==='IC'||p.type==='SEG7';
+ const c=p.type==='IC'?(p.hz?[(p.pins/2-1)/2,p.w/2]:[p.w/2,(p.pins/2-1)/2]):p.type==='SEG7'?[(p.pins/2-1)/2,p.w/2]:p.type==='HDR'?[(p.pins-1)/2,-.9]:p.type==='Q'?[1,mi<0?-2:mi>0?-1:-1.3]:p.type==='POT'?[p.span/2,mi<0?-2:-1.3]:[p.span/2,-(MG[p.type]?1.2:.85)];
+ const[a,b]=rot(c[0],c[1],p.rot);T(txt,p.x+a,p.y+b,big?.55:.42,'#fff','rgba(0,0,0,.9)',2.25,big?(p.rot-(p.type==='IC'&&!p.hz?1:0))*Math.PI/2:0)}
+function T(s,x,y,sz,col,stroke,lw=3,ang=0){ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.scale((m<0?-1:1)*sz/10,sz/10);ctx.font='10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ if(stroke){ctx.lineWidth=lw;ctx.strokeStyle=stroke;ctx.lineJoin='round';ctx.strokeText(s,0,0)}ctx.fillStyle=col;ctx.fillText(s,0,0);ctx.restore()}
+
+/* ---------- 넷 / 색 (IC 핀 및 전선 연결 자동 통합) ---------- */
+function nets(){
+  if(netC)return netC;const par=new Map();
+  const find=k=>{if(!par.has(k))par.set(k,k);while(par.get(k)!==k){par.set(k,par.get(par.get(k)));k=par.get(k)}return k};
+  const un=(a,b)=>par.set(find(a),find(b)),K=p=>p.x+','+p.y;
+  
+  // 납땜선 연결
+  st.wires.forEach(w=>w.pts.forEach((p,i)=>{if(i)un(K(w.pts[i-1]),K(p))}));
+  // 점퍼선 연결
+  st.jumpers.forEach(j=>un(K(j.a),K(j.b)));
+  // 같은 면의 납땜선끼리는 십자/T자로 닿거나 겹치면 연결 (정수 좌표라 정확히 판정)
+  const sg=(a,b)=>[a.x,a.y,b.x,b.y],O=(p,q,r)=>Math.sign((q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x)),
+   ON=(p,q,r)=>Math.min(p.x,q.x)<=r.x&&r.x<=Math.max(p.x,q.x)&&Math.min(p.y,q.y)<=r.y&&r.y<=Math.max(p.y,q.y),
+   X=(a,b,c,d)=>{const o1=O(a,b,c),o2=O(a,b,d),o3=O(c,d,a),o4=O(c,d,b);if(o1!==o2&&o3!==o4)return true;
+    return(!o1&&ON(a,b,c))||(!o2&&ON(a,b,d))||(!o3&&ON(c,d,a))||(!o4&&ON(c,d,b))};
+  ['top','bottom'].forEach(sd=>{const W=st.wires.filter(w=>(w.side||'bottom')===sd);
+   for(let i=0;i<W.length;i++)for(let j=i+1;j<W.length;j++){if(find(K(W[i].pts[0]))===find(K(W[j].pts[0])))continue;
+    let hit=false;for(let u=1;u<W[i].pts.length&&!hit;u++)for(let v=1;v<W[j].pts.length&&!hit;v++)if(X(W[i].pts[u-1],W[i].pts[u],W[j].pts[v-1],W[j].pts[v]))hit=true;
+    if(hit)un(K(W[i].pts[0]),K(W[j].pts[0]))}});
+  // 점퍼선 끝, 라벨 구멍, 부품 핀이 선 중간에 놓이면 그 선과 연결 (점퍼선이 선을 가로지르기만 하면 연결 안 됨)
+  const pts=[];st.jumpers.forEach(j=>[j.a,j.b].forEach(q=>pts.push(q)));Object.keys(st.labels).forEach(k=>{const[x,y]=k.split(',').map(Number);pts.push({x,y})});st.parts.forEach(p=>pinsW(p).forEach(([x,y])=>pts.push({x,y})));
+  st.wires.forEach(w=>{for(let i=1;i<w.pts.length;i++){const a=w.pts[i-1],b=w.pts[i];pts.forEach(q=>{if(!O(a,b,q)&&ON(a,b,q))un(K(a),K(q))})}});
+  // 같은 이름의 라벨은 떨어져 있어도 같은 넷
+  const byN={};Object.entries(st.labels).forEach(([k,l])=>{if(byN[l.n])un(byN[l.n],k);else byN[l.n]=k});
+  const hasWire=new Set();st.wires.forEach(w=>hasWire.add(find(K(w.pts[0]))));st.jumpers.forEach(j=>hasWire.add(find(K(j.a))));
+  const col=new Map();
+  Object.entries(st.labels).forEach(([k,l])=>{const r=find(k);if(!col.has(r))col.set(r,l.c)});
+  return netC={find,col,hasWire};
+}
+const colorAt=p=>{const N=nets();return N.col.get(N.find(p.x+','+p.y))||'#f2f2f2'};
+const lum=h=>(parseInt(h.slice(1,3),16)*.3+parseInt(h.slice(3,5),16)*.59+parseInt(h.slice(5,7),16)*.11)/255;
+function line(col,w,hl,dash=false){
+  ctx.lineCap=ctx.lineJoin='round';
+  if(dash) ctx.setLineDash([.2, .15]);
+  if(hl){ctx.strokeStyle='rgba(79,195,247,.8)';ctx.lineWidth=w+.3;ctx.stroke()}
+  ctx.strokeStyle=lum(col)<.3?'#c9d1d9':'#1a1a1a';ctx.lineWidth=w+.08;ctx.stroke();
+  ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();
+  if(dash) ctx.setLineDash([]);
+}
+const bez=(j,t)=>{const u=1-t;return[u*u*j.a.x+2*u*t*j.c.x+t*t*j.b.x,u*u*j.a.y+2*u*t*j.c.y+t*t*j.b.y]};
+const mid=j=>bez(j,.5);
+
+/* ---------- 그리기 ---------- */
+function drawWires(far,arr=st.wires){ctx.save();if(far)ctx.globalAlpha=.65;ctx.lineCap=ctx.lineJoin='round';if(far)ctx.setLineDash([.2,.15]);
+  const path=w=>{ctx.beginPath();w.pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y))};
+  arr.forEach(w=>{if(isSel('wire',w.id)){path(w);ctx.strokeStyle='rgba(79,195,247,.8)';ctx.lineWidth=.45;ctx.stroke()}});
+  arr.forEach(w=>{path(w);ctx.strokeStyle=lum(colorAt(w.pts[0]))<.3?'#c9d1d9':'#1a1a1a';ctx.lineWidth=.23;ctx.stroke()});
+  arr.forEach(w=>{path(w);ctx.strokeStyle=colorAt(w.pts[0]);ctx.lineWidth=.15;ctx.stroke()});
+  ctx.restore()}
+function drawJumpers(far,arr=st.jumpers){ctx.save();if(far)ctx.globalAlpha=.65;arr.forEach(j=>{ctx.beginPath();ctx.moveTo(j.a.x,j.a.y);ctx.quadraticCurveTo(j.c.x,j.c.y,j.b.x,j.b.y);line(colorAt(j.a),.24,isSel('jumper',j.id),far);ctx.fillStyle='#cfd3d8';[j.a,j.b].forEach(q=>{ctx.beginPath();ctx.arc(q.x,q.y,.17,0,6.29);ctx.fill()})});ctx.restore()}
+function paint(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#14171c';ctx.fillRect(0,0,cw,ch);
+  const c=cx(),bot=m<0;ctx.setTransform(dpr*S*m,0,0,dpr*S,dpr*(ox+S*c*(1-m)),dpr*oy);
+  const W=st.W,H=st.H;ctx.fillStyle=bot?mix(BC(),0,.2):BC();ctx.beginPath();ctx.roundRect(-.9,-.9,W+.8,H+.8,.4);ctx.fill();
+  const holes=r=>{ctx.beginPath();for(let x=0;x<W;x++)for(let y=0;y<H;y++){ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.29)}};
+  holes(.37);ctx.fillStyle=bot||st.dbl?'#c98f52':mix(BC(),1,.12);ctx.fill();holes(.2);ctx.fillStyle='#0b0d10';ctx.fill();
+  if(S>=14){for(let i=0;i<W;i++){const n=W-i;if(n%5==0||n==1)T(n,i,-.58,.4,ink())}for(let j=0;j<H;j++)if(j%5==4||!j)T(j+1,-.58,j,.4,ink())}
+ 
+  if(!bot){
+    st.parts.forEach(p=>drawPart(p));
+    drawWires(true,wl('bottom'));drawWires(false,wl('top'));
+    drawJumpers(false);
+  }else{
+    st.parts.forEach(p=>drawPart(p));
+    drawJumpers(true);drawWires(true,wl('top'));drawWires(false,wl('bottom'));
+    st.parts.forEach(p=>{ctx.fillStyle='#c4c9d2';ctx.strokeStyle='#5a6070';ctx.lineWidth=.04;pinsW(p).forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,.24,0,6.29);ctx.fill();ctx.stroke()})});
+  }
+  AN=autoNames();st.parts.forEach(labelPart);
+  st.parts.forEach(p=>(p.nc||[]).forEach(i=>{const pp=pinsW(p)[i];if(!pp)return;ctx.strokeStyle='#ff5252';ctx.lineWidth=.12;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(pp[0]-.3,pp[1]-.3);ctx.lineTo(pp[0]+.3,pp[1]+.3);ctx.moveTo(pp[0]+.3,pp[1]-.3);ctx.lineTo(pp[0]-.3,pp[1]+.3);ctx.stroke()}));
+  ercRes.forEach((r,i)=>r.pts.forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,i===ercSel?.78:.62,0,6.29);ctx.strokeStyle={error:'#ff1744',warn:'#ffab00',info:'#40c4ff'}[r.sev];ctx.lineWidth=i===ercSel?.15:.09;ctx.stroke()}));
+
+  Object.entries(st.labels).forEach(([k,l])=>{const[x,y]=k.split(',').map(Number);ctx.beginPath();ctx.arc(x,y,.46,0,6.29);ctx.strokeStyle=lum(l.c)<.3?'#c9d1d9':l.c;ctx.lineWidth=.1;ctx.stroke();
+   if(S>=16)T(l.n,x,y-.85,.42,lum(l.c)<.3?'#fff':l.c,'rgba(0,0,0,.8)')});
+  st.parts.forEach(p=>{if(!isSel('part',p.id))return;const b=bbox(p);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/2);ctx.strokeStyle='#4fc3f7';ctx.lineWidth=.07;ctx.setLineDash([.25,.15]);ctx.strokeRect(b[0],b[1],b[2]-b[0],b[3]-b[1]);ctx.restore()});
+  const j1=sels.length===1&&sels[0].k==='jumper'&&st.jumpers.find(q=>q.id===sels[0].id);
+  if(j1){ctx.fillStyle='#4fc3f7';[j1.a,j1.b,{x:mid(j1)[0],y:mid(j1)[1]}].forEach(q=>{ctx.beginPath();ctx.arc(q.x,q.y,.26,0,6.29);ctx.fill()})}
+  sels.forEach(q=>{if(q.k!=='label')return;const[x,y]=q.id.split(',').map(Number);ctx.beginPath();ctx.arc(x,y,.6,0,6.29);ctx.strokeStyle='#4fc3f7';ctx.lineWidth=.1;ctx.stroke()});
+  const pw=peWire();if(pw){pw.pts.forEach((q,i)=>{ctx.beginPath();ctx.arc(q.x,q.y,.22,0,6.29);ctx.fillStyle=pe.vi===i?'#4fc3f7':'#fff';ctx.fill();ctx.strokeStyle='#0277bd';ctx.lineWidth=.07;ctx.stroke()});
+   for(let i=1;i<pw.pts.length;i++){const a=pw.pts[i-1],b=pw.pts[i];if(Math.hypot(b.x-a.x,b.y-a.y)<1.5)continue;ctx.save();ctx.translate((a.x+b.x)/2,(a.y+b.y)/2);ctx.rotate(Math.PI/4);ctx.fillStyle='rgba(79,195,247,.85)';ctx.fillRect(-.1,-.1,.2,.2);ctx.restore()}}
+  ctx.setLineDash([.25,.15]);ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=.1;
+  if(mode==='wire'&&drawPts.length){ctx.beginPath();drawPts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));const e=snapH||{x:mw[0],y:mw[1]};ctx.lineTo(e.x,e.y);ctx.stroke()}
+  if(mode==='jumper'&&jpA){const e=snapH||{x:mw[0],y:mw[1]};ctx.beginPath();ctx.moveTo(jpA.x,jpA.y);ctx.lineTo(e.x,e.y);ctx.stroke()}
+  ctx.setLineDash([]);
+  if(snapH&&(mode==='wire'||mode==='jumper'||mode==='label')){ctx.beginPath();ctx.arc(snapH.x,snapH.y,.45,0,6.29);ctx.fillStyle='rgba(79,195,247,.28)';ctx.fill();ctx.strokeStyle='#4fc3f7';ctx.lineWidth=.08;ctx.stroke()}
+  if(mode==='place'&&!anim){{const g=placeAt(mw[0],mw[1]);drawPart(g,.6);labelPart(g)}}
+  if(mode==='paste'&&pasteD){const q=pasteAt(mw[0],mw[1]);ctx.save();ctx.globalAlpha=.6;q.parts.forEach(p=>{drawPart(p);labelPart(p)});drawWires(false,q.wires);drawJumpers(false,q.jumpers);ctx.restore()}
+  if(drag&&drag.t==='box'&&drag.moved){const x=Math.min(drag.x0,drag.x1),y=Math.min(drag.y0,drag.y1),w=Math.abs(drag.x1-drag.x0),h=Math.abs(drag.y1-drag.y0);ctx.fillStyle='rgba(79,195,247,.12)';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#4fc3f7';ctx.lineWidth=.06;ctx.setLineDash((drag.x1-drag.x0)*mt<0?[.25,.15]:[]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([])}
+}
+function render(){raf=0;if(anim){const t=Math.min(1,(performance.now()-anim.t0)/450),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;m=anim.f+(anim.t-anim.f)*e;if(Math.abs(m)<.01)m=.01*Math.sign(anim.t);ox=anim.X-S*(cx()+m*(anim.fx-cx()));if(t>=1){m=anim.t;ox=anim.X-S*(cx()+m*(anim.fx-cx()));anim=null}else draw()}paint()}
+function draw(){if(!raf)raf=requestAnimationFrame(render)}
+function focusX(){const e=sels.length&&ext(selItems());return e?(e[0]+e[2])/2:s2w(cw/2,ch/2)[0]}
+function flip(to){if(view===to)return;const fx=focusX(),c=cx(),X=ox+S*(c+m*(fx-c));view=to;mt=to==='top'?1:-1;anim={t0:performance.now(),f:m,t:mt,fx,X};ui();draw()}
+
+/* ---------- 좌표 ---------- */
+const s2w=(X,Y)=>[cx()+((X-ox)/S-cx())/mt,(Y-oy)/S];
+function zoomAt(X,Y,f){const[wx,wy]=s2w(X,Y);S=clamp(S*f,8,140);ox=X-S*(cx()+mt*(wx-cx()));oy=Y-S*wy}
+function fit(){S=clamp(Math.min(cw/(st.W+1.8),ch/(st.H+1.8)),8,60);ox=(cw-S*(st.W-1))/2;oy=(ch-S*(st.H-1))/2;draw()}
+function snap(wx,wy){if(snapH&&Math.hypot(wx-snapH.x,wy-snapH.y)<.55)return snapH;const x=Math.round(wx),y=Math.round(wy);
+ if(x<0||y<0||x>=st.W||y>=st.H)return snapH=null;return snapH=Math.hypot(wx-x,wy-y)<.42?{x,y}:null}
+function segD(px,py,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy,t=l?clamp(((px-a.x)*dx+(py-a.y)*dy)/l,0,1):0;return Math.hypot(px-a.x-t*dx,py-a.y-t*dy)}
+function hitPart(wx,wy){for(let i=st.parts.length-1;i>=0;i--){const p=st.parts[i],dx=wx-p.x,dy=wy-p.y,r=p.rot,l=[[dx,dy],[dy,-dx],[-dx,-dy],[-dy,dx]][r],b=bbox(p);
+ if(l[0]>=b[0]&&l[0]<=b[2]&&l[1]>=b[1]&&l[1]<=b[3])return p}}
+function hitJ(wx,wy){for(let i=st.jumpers.length-1;i>=0;i--){const j=st.jumpers[i];for(let t=0;t<=1;t+=.05){const q=bez(j,t);if(Math.hypot(q[0]-wx,q[1]-wy)<.3)return j}}}
+function hitW(wx,wy,sd){for(let i=st.wires.length-1;i>=0;i--){const w=st.wires[i];if((w.side||'bottom')!==sd)continue;for(let k=1;k<w.pts.length;k++)if(segD(wx,wy,w.pts[k-1],w.pts[k])<.28)return w}}
+
+/* ---------- 상태 ---------- */
+const mk=t=>{const d=DEF[t];return{type:t,x:0,y:0,rot:0,v:d.v||'',span:d.span,pins:d.pins,w:d.w,hz:d.hz}};
+function commit(){netC=null;gpiv=null;const s=JSON.stringify(st);hist=hist.slice(0,hi+1);hist.push(s);if(hist.length>100)hist.shift();hi=hist.length-1;
+ try{localStorage.setItem(KEY,s)}catch(e){}draw()}
+function restore(s){st=JSON.parse(s);netC=null;gpiv=null;sels=[];$('#bw').value=st.W;$('#bh').value=st.H;$('#bd').checked=!!st.dbl;$('#bc').value=BC();$('#bnm').checked=!!st.showNames;if(window.eoptSync)eoptSync();chips();props();draw();try{localStorage.setItem(KEY,s)}catch(e){}}
+const undo=()=>{if(hi>0)restore(hist[--hi])},redo=()=>{if(hi<hist.length-1)restore(hist[++hi])};
+function getSel(){if(sels.length!==1)return;const q=sels[0];return(q.k==='part'?st.parts:q.k==='wire'?st.wires:st.jumpers).find(o=>o.id===q.id)}
+function delSel(){if(!sels.length)return;const it=selItems();st.parts=st.parts.filter(o=>!it.parts.includes(o));st.wires=st.wires.filter(o=>!it.wires.includes(o));st.jumpers=st.jumpers.filter(o=>!it.jumpers.includes(o));it.labels.forEach(([k])=>delete st.labels[k]);sels=[];props();commit()}
+function finishWire(){if(drawPts.length>=2){st.wires.push({id:st.nid++,pts:drawPts,side:drawSide});commit()}drawPts=[];draw()}
+function setMode(md,t){mode=md;ptype=t||null;drawPts=[];jpA=null;snapH=null;pasteD=null;if(md!=='select'){sels=[];props()}
+ ui();draw()}
+
+/* ---------- UI ---------- */
+function ui(){document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+ document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',mode==='place'&&b.dataset.p===ptype));
+ $('#hint').textContent=HINT[mode];$('#side').innerHTML=view==='top'?'<b>부품면</b> (위에서 본 모습)':'<b>납땜면</b> (좌우 반전)';
+ document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',mode==='label'&&b.dataset.i===(cur?String(cur.i):'x')));
+ cv.style.cursor=mode==='select'?'default':'crosshair'}
+function chips(){const L=st.pre||PRE;$('#chips').innerHTML=L.map((a,i)=>`<button data-i=${i}><span class=sw style="background:${a[1]}"></span>${esc(a[0])}</button>`).join('')+'<button data-i=x>지우기</button>';
+ $('#chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.i==='x'?null:{n:L[b.dataset.i][0],c:L[b.dataset.i][1],i:b.dataset.i};if(cur){$('#ln').value=cur.n;$('#lc').value=cur.c}setMode('label')});ui()}
+function props(){const box=$('#props');
+ if(!sels.length){box.innerHTML='<p class=h>없음</p>';return}
+ if(sels.length>1){box.innerHTML=`<p class=h>${sels.length}개 선택됨</p><div class=row><button id=rt>회전 (R)</button><button id=cp>복사</button><button id=del>삭제</button></div>`;$('#rt').onclick=rotSel;$('#cp').onclick=()=>copySel();$('#del').onclick=delSel;return}
+ const q=sels[0];
+ if(q.k==='label'){const l=st.labels[q.id];if(!l){box.innerHTML='';return}let on=l.n;
+  box.innerHTML=`<p class=h>라벨 (열 ${st.W-q.id.split(',')[0]}, 행 ${+q.id.split(',')[1]+1})</p><label>이름<input id=lnm value="${esc(l.n)}"></label><label>색<input id=lcl type=color value="${l.c}"></label><label><span>같은 이름 모두 적용</span><input id=lall type=checkbox checked></label><button id=del>삭제</button>`;
+  const ap=(f,v)=>{const all=$('#lall').checked;Object.entries(st.labels).forEach(([k,z])=>{if(k===q.id||(all&&z.n===on))z[f]=v});if(f==='n')on=v;netC=null;draw()};
+  $('#lnm').oninput=e=>ap('n',e.target.value);$('#lcl').oninput=e=>ap('c',e.target.value);$('#lnm').onchange=$('#lcl').onchange=()=>commit();$('#del').onclick=delSel;return}
+ const o=getSel();if(!o){box.innerHTML='';return}
+ if(q.k!=='part'){box.innerHTML=`<p class=h>${q.k==='wire'?(o.side==='top'?'부품면 선':'납땜면 선'):'점퍼선'}</p><button id=del>삭제</button>`;$('#del').onclick=delSel;return}
+ const p=o,d=DEF[p.type],ic=p.type==='IC'||p.type==='SEG7';
+ box.innerHTML=`<p class=h>${d.n}</p><label>이름<input id=pn value="${esc(p.nm)}" placeholder="자동: ${esc(autoNames().get(p)||'')}"></label><label>${VT.includes(p.type)?'값':'종류'}<input id=pv value="${esc(p.v)}" placeholder="${p.type==='R'?'10k':p.type==='IC'?'7400':''}"></label>`+
+ (p.type==='R'?`<label>색띠<select id=pb><option value=4>4밴드</option><option value=5${p.bands===5?' selected':''}>5밴드</option></select></label>`:'')+
+ (d.span?`<label>리드 간격(칸)<input id=ps type=number min=1 max=30 value=${p.span}></label>`:'')+
+ (ic||p.type==='HDR'?`<label>핀 수<input id=pp type=number min=${ic?4:1} max=60 step=${ic?2:1} value=${p.pins}></label>`:'')+
+ (p.type==='Q'?`<label>핀 순서<select id=pq>${['EBC','CBE','BCE','ECB'].map(o=>`<option${(p.qo||'EBC')===o?' selected':''}>${o}</option>`).join('')}</select></label>`:'')+
+ (p.type==='Q'||p.type==='POT'?`<label>가운데 핀<select id=pm><option value=0>일렬</option><option value=-1${p.mid<0?' selected':''}>한 칸 위</option><option value=1${p.mid>0?' selected':''}>한 칸 아래</option></select></label>`:'')+
+ (ic?`<label>${p.type==='SEG7'||p.hz?'행':'열'} 간격(칸)<input id=pw type=number min=2 max=12 value=${p.w}></label>`:'')+
+ '<div class=row><button id=rt>회전 (R)</button><button id=cp>복사</button><button id=del>삭제</button></div>';
+ const bind=(id,k,fix)=>{const e=$('#'+id);if(!e)return;e.oninput=()=>{p[k]=fix?fix(e.value):e.value;delete p.vc;draw()};e.onchange=()=>{e.oninput();commit()}};
+ bind('pv','v');bind('pq','qo',v=>v);bind('pn','nm');bind('pb','bands',v=>+v===5?5:4);bind('pm','mid',v=>+v||0);bind('ps','span',v=>clamp(+v||1,1,30));bind('pp','pins',v=>ic?clamp(Math.round((+v||4)/2)*2,4,60):clamp(+v||1,1,60));bind('pw','w',v=>clamp(+v||3,2,12));
+ $('#rt').onclick=rotSel;$('#cp').onclick=()=>copySel();$('#del').onclick=delSel}
+function peWire(){if(!pe||sels.length!==1||sels[0].k!=='wire'||sels[0].id!==pe.id)return;return st.wires.find(w=>w.id===pe.id)}
+function selItems(){const it={parts:[],wires:[],jumpers:[],labels:[]};sels.forEach(q=>{if(q.k==='label'){if(st.labels[q.id])it.labels.push([q.id,st.labels[q.id]])}else{const o=(q.k==='part'?st.parts:q.k==='wire'?st.wires:st.jumpers).find(z=>z.id===q.id);if(o)it[q.k+'s'].push(o)}});return it}
+function ext(it){const X=[],Y=[],add=(x,y)=>{X.push(x);Y.push(y)};it.parts.forEach(p=>pinsW(p).forEach(([x,y])=>add(x,y)));it.wires.forEach(w=>w.pts.forEach(q=>add(q.x,q.y)));it.jumpers.forEach(j=>[j.a,j.b].forEach(q=>add(q.x,q.y)));(it.labels||[]).forEach(([k])=>{const[x,y]=k.split(',').map(Number);add(x,y)});
+ return X.length?[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]:null}
+/* 그룹 회전: 선택 묶음의 중심(정수 칸)을 축으로 90도 */
+function rotSel(){if(!sels.length)return;const it=selItems(),e=ext(it);if(!e)return;
+ const sg=sels.map(q=>q.k+q.id).join(),pv=gpiv&&gpiv.s===sg?gpiv.p:[Math.round((e[0]+e[2])/2),Math.round((e[1]+e[3])/2)],px=pv[0],py=pv[1];
+ const R=(x,y)=>[px+py-y,py-px+x],ok=(x,y)=>x>=0&&y>=0&&x<=st.W-1&&y<=st.H-1;let bad=false;
+ it.parts.forEach(p=>{const r=R(p.x,p.y);pinsW({...p,x:r[0],y:r[1],rot:(p.rot+1)%4}).forEach(([a,b])=>{if(!ok(a,b))bad=true})});
+ it.wires.forEach(w=>w.pts.forEach(q=>{const r=R(q.x,q.y);if(!ok(r[0],r[1]))bad=true}));
+ it.jumpers.forEach(j=>[j.a,j.b].forEach(q=>{const r=R(q.x,q.y);if(!ok(r[0],r[1]))bad=true}));
+ it.labels.forEach(([k])=>{const[x,y]=k.split(',').map(Number),r=R(x,y);if(!ok(r[0],r[1]))bad=true});
+ if(bad){toast('기판 밖으로 나가서 회전할 수 없습니다');return}
+ it.parts.forEach(p=>{const r=R(p.x,p.y);p.x=r[0];p.y=r[1];p.rot=(p.rot+1)%4;delete p.vc});
+ it.wires.forEach(w=>w.pts=w.pts.map(q=>pt(R(q.x,q.y))));
+ it.jumpers.forEach(j=>{j.a=pt(R(j.a.x,j.a.y));j.b=pt(R(j.b.x,j.b.y));j.c=pt(R(j.c.x,j.c.y))});
+ const nl=it.labels.map(([k,l])=>{const[x,y]=k.split(',').map(Number),r=R(x,y);return[r[0]+','+r[1],{...l}]});
+ it.labels.forEach(([k])=>delete st.labels[k]);const ls=sels.filter(q=>q.k==='label');nl.forEach(([k,l],i)=>{st.labels[k]=l;ls[i].id=k});
+ const sg2=sels.map(q=>q.k+q.id).join();commit();gpiv={s:sg2,p:[px,py]};props()}
+/* 그룹 이동 / 영역 선택 */
+function startGrp(wx,wy,alt){const it=selItems(),K=q=>q.x+','+q.y,sP=new Set(it.parts),sW=new Set(it.wires),sJ=new Set(it.jumpers),anch=new Set();
+ /* 선택 밖 항목이 닿아 있는 구멍 = 고정점 */
+ st.parts.forEach(p=>{if(!sP.has(p))pinsW(p).forEach(([x,y])=>anch.add(x+','+y))});
+ st.wires.forEach(w=>{if(!sW.has(w))w.pts.forEach(q=>anch.add(K(q)))});
+ st.jumpers.forEach(j=>{if(!sJ.has(j)){anch.add(K(j.a));anch.add(K(j.b))}});
+ const wires=it.wires.map(w=>{let pts=w.pts,free=pts.map(q=>alt||!anch.has(K(q)));
+  if(!free.some(Boolean)){let bi=1,bl=-1;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);if(l>bl){bl=l;bi=i}}
+   const a=pts[bi-1],b=pts[bi],mx=Math.round((a.x+b.x)/2),my=Math.round((a.y+b.y)/2);
+   if(!((mx===a.x&&my===a.y)||(mx===b.x&&my===b.y))){pts=[...pts.slice(0,bi),{x:mx,y:my},...pts.slice(bi)];free=[...free.slice(0,bi),true,...free.slice(bi)]}}
+  return{w,pts,free}});
+ /* 움직이는 점 → 여기에 닿은 선택 밖 선/점퍼선 끝이 따라와 늘어남 */
+ const M=new Set();it.parts.forEach(p=>pinsW(p).forEach(([x,y])=>M.add(x+','+y)));it.jumpers.forEach(j=>{M.add(K(j.a));M.add(K(j.b))});
+ wires.forEach(a=>a.pts.forEach((q,i)=>{if(a.free[i])M.add(K(q))}));
+ const sw=[],sj=[];
+ if(!alt){st.wires.forEach(w=>{if(sW.has(w))return;const f=w.pts.map(q=>M.has(K(q)));if(f.some(Boolean))sw.push({w,pts:w.pts,free:f})});
+  st.jumpers.forEach(j=>{if(sJ.has(j))return;const ma=M.has(K(j.a)),mb=M.has(K(j.b));if(ma||mb)sj.push({j,a:j.a,b:j.b,c:j.c,ma,mb})})}
+ const mp=[];it.parts.forEach(p=>pinsW(p).forEach(q=>mp.push(q)));it.jumpers.forEach(j=>mp.push([j.a.x,j.a.y],[j.b.x,j.b.y]));it.labels.forEach(([k])=>mp.push(k.split(',').map(Number)));
+ [...wires,...sw].forEach(a=>a.pts.forEach((q,i)=>{if(a.free[i])mp.push([q.x,q.y])}));sj.forEach(a=>{if(a.ma)mp.push([a.a.x,a.a.y]);if(a.mb)mp.push([a.b.x,a.b.y])});
+ const X=mp.map(q=>q[0]),Y=mp.map(q=>q[1]);
+ const lab0={...st.labels};
+ drag={t:'grp',sx:wx,sy:wy,dx:0,dy:0,e:mp.length?[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]:null,moved:false,o:{lab0,parts:it.parts.map(p=>({p,x:p.x,y:p.y})),wires,sw,sj,
+  jumpers:it.jumpers.map(j=>({j,a:j.a,b:j.b,c:j.c})),labels:it.labels.map(([k,l])=>({s:sels.find(q=>q.k==='label'&&q.id===k),k,l}))}}}
+function applyGrp(d,dx,dy){const o=d.o,mv=q=>({x:q.x+dx,y:q.y+dy});
+ o.parts.forEach(a=>{a.p.x=a.x+dx;a.p.y=a.y+dy;delete a.p.vc});
+ [...o.wires,...o.sw].forEach(a=>a.w.pts=a.pts.map((q,i)=>a.free[i]?mv(q):q));
+ o.jumpers.forEach(a=>{a.j.a=mv(a.a);a.j.b=mv(a.b);a.j.c=mv(a.c)});
+ o.sj.forEach(a=>{const f=((a.ma?1:0)+(a.mb?1:0))/2;a.j.a=a.ma?mv(a.a):a.a;a.j.b=a.mb?mv(a.b):a.b;a.j.c={x:a.c.x+dx*f,y:a.c.y+dy*f}});
+ const L={...o.lab0};o.labels.forEach(a=>delete L[a.k]);o.labels.forEach(a=>{const[x,y]=a.k.split(',').map(Number),k=(x+dx)+','+(y+dy);L[k]={...a.l};a.s.id=k});st.labels=L;netC=null}
+function boxSel(d){const x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1),y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1),tc=(d.x1-d.x0)*mt<0,
+ ins=q=>q[0]>=x0&&q[0]<=x1&&q[1]>=y0&&q[1]<=y1,test=a=>tc?a.some(ins):a.every(ins),out=[];
+ const samp=(a,b)=>{const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)*4));return Array.from({length:n+1},(_,i)=>[a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n])};
+ st.parts.forEach(p=>{const b=bbox(p),cs=[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]].map(([a,c])=>{const r=rot(a,c,p.rot);return[p.x+r[0],p.y+r[1]]}),
+  X=cs.map(c=>c[0]),Y=cs.map(c=>c[1]),hit=tc?(Math.min(...X)<=x1&&Math.max(...X)>=x0&&Math.min(...Y)<=y1&&Math.max(...Y)>=y0):test(cs);if(hit)out.push({k:'part',id:p.id})});
+ st.wires.forEach(w=>{let a=[];for(let i=1;i<w.pts.length;i++)a=a.concat(samp(w.pts[i-1],w.pts[i]));if(test(a))out.push({k:'wire',id:w.id})});
+ st.jumpers.forEach(j=>{const a=[];for(let t=0;t<=1;t+=.05)a.push(bez(j,t));if(test(a))out.push({k:'jumper',id:j.id})});
+ Object.keys(st.labels).forEach(k=>{if(ins(k.split(',').map(Number)))out.push({k:'label',id:k})});
+ sels=d.add?d.base.concat(out.filter(q=>!d.base.some(b=>b.k===q.k&&b.id===q.id))):out}
+function pickAt(wx,wy){for(const k of Object.keys(st.labels)){const c=k.split(',');if(Math.hypot(wx-c[0],wy-c[1])<.25)return{k:'label',id:k}}
+ for(const t of view==='top'?['j','p','T','B']:['B','j','p','T']){
+  if(t==='j'){const j=hitJ(wx,wy);if(j)return{k:'jumper',id:j.id}}
+  if(t==='p'){const p=hitPart(wx,wy);if(p)return{k:'part',id:p.id}}
+  if(t==='T'||t==='B'){const w=hitW(wx,wy,t==='T'?'top':'bottom');if(w)return{k:'wire',id:w.id}}}}
+/* 저장 형식은 하나(ver 3). 옛 데이터는 불러올 때 핀 위치(구멍)를 그대로 유지하며 자동으로 새 방향으로 변환 */
+function convParts(parts){(parts||[]).forEach(p=>{if((p.type==='IC'&&!p.hz)||(p.type==='SEG7'&&!p.hz&&p.w<=5)){const r=(p.rot+1)%4,d=rot(0,p.w,r);p.x-=d[0];p.y-=d[1];p.rot=r;p.hz=true}else if(p.type==='SEG7'||p.type==='IC')p.hz=true});return parts}
+function migrate(o){if((o.ver||0)<3){convParts(o.parts);o.ver=3}return o}
+/* 복사 / 붙여넣기 (라벨은 복사하지 않음) */
+function copySel(cut){const it=selItems(),e=ext({...it,labels:[]});if(!e){toast('복사할 부품이나 선이 없습니다');return}
+ clip={perfboard:1,ver:3,e,parts:JSON.parse(JSON.stringify(it.parts)),wires:JSON.parse(JSON.stringify(it.wires)),jumpers:JSON.parse(JSON.stringify(it.jumpers))};
+ try{navigator.clipboard.writeText(JSON.stringify(clip)).catch(()=>{})}catch(x){}
+ toast((clip.parts.length+clip.wires.length+clip.jumpers.length)+'개 복사됨'+(it.labels.length?' (라벨 제외)':''));if(cut===true)delSel()}
+async function pasteKey(){let c=clip;try{const o=JSON.parse(await navigator.clipboard.readText());if(o&&o.perfboard&&o.e){if((o.ver||0)<3){o.parts=convParts(o.parts);o.ver=3;o.e=ext({parts:o.parts,wires:o.wires||[],jumpers:o.jumpers||[],labels:[]})}c=o}}catch(x){}
+ if(!c){toast('붙여넣을 내용이 없습니다');return}pasteD=c;mode='paste';ptype=null;drawPts=[];jpA=null;snapH=null;sels=[];props();ui();draw()}
+function pasteAt(wx,wy){const d=pasteD,e=d.e;let dx=Math.round(wx-(e[0]+e[2])/2),dy=Math.round(wy-(e[1]+e[3])/2);dx=clamp(dx,-e[0],st.W-1-e[2]);dy=clamp(dy,-e[1],st.H-1-e[3]);
+ const mv=q=>({x:q.x+dx,y:q.y+dy});return{parts:d.parts.map(p=>({...p,x:p.x+dx,y:p.y+dy,vc:undefined})),wires:d.wires.map(w=>({pts:w.pts.map(mv),side:w.side})),jumpers:d.jumpers.map(j=>({a:mv(j.a),b:mv(j.b),c:mv(j.c)}))}}
+function doPaste(wx,wy){const q=pasteAt(wx,wy),n=[];
+ q.parts.forEach(p=>{p.id=st.nid++;p.nm=uniqName(p.nm);st.parts.push(p);n.push({k:'part',id:p.id})});q.wires.forEach(w=>{w.id=st.nid++;st.wires.push(w);n.push({k:'wire',id:w.id})});q.jumpers.forEach(j=>{j.id=st.nid++;st.jumpers.push(j);n.push({k:'jumper',id:j.id})});
+ sels=n;mode='select';pasteD=null;ui();props();commit()}
+
+/* ---------- 입력 ---------- */
+function down(wx,wy){
+ if(mode==='select'){
+  const ctl=ev.ctrlKey||ev.metaKey;
+  if(ev.shiftKey){drag={t:'box',x0:wx,y0:wy,x1:wx,y1:wy,add:true,base:sels.slice(),hit:pickAt(wx,wy),moved:false};return}
+  const one=sels.length===1&&sels[0].k==='jumper'&&st.jumpers.find(q=>q.id===sels[0].id);
+  if(one){const md=mid(one),hs=[['a',one.a.x,one.a.y],['b',one.b.x,one.b.y],['c',md[0],md[1]]];
+   for(const[h,x,y]of hs)if(Math.hypot(wx-x,wy-y)<.4){drag={t:'jh',j:one,h};return}}
+  const pw=peWire();
+  if(pw){for(let i=0;i<pw.pts.length;i++)if(Math.hypot(wx-pw.pts[i].x,wy-pw.pts[i].y)<.35){pe.vi=i;drag={t:'wp',w:pw,i,moved:false};draw();return}
+   for(let i=1;i<pw.pts.length;i++){const a=pw.pts[i-1],b=pw.pts[i];if(Math.hypot(b.x-a.x,b.y-a.y)<1.5)continue;
+    if(Math.hypot(wx-(a.x+b.x)/2,wy-(a.y+b.y)/2)<.3){pw.pts=[...pw.pts.slice(0,i),{x:Math.round((a.x+b.x)/2),y:Math.round((a.y+b.y)/2)},...pw.pts.slice(i)];pe.vi=i;drag={t:'wp',w:pw,i,moved:true};netC=null;draw();return}}}
+  const hit=pickAt(wx,wy),again=!!hit&&hit.k==='wire'&&sels.length===1&&isSel(hit.k,hit.id);if(!again)pe=null;
+  if(hit){
+   if(ctl){const i=sels.findIndex(q=>q.k===hit.k&&q.id===hit.id);if(i<0)sels.push(hit);else sels.splice(i,1);props();draw();return}
+   if(!isSel(hit.k,hit.id))sels=[hit];
+   startGrp(wx,wy,ev.altKey);if(again)drag.aid=hit.id;props();draw();return}
+  if(!ctl)sels=[];props();drag={t:'pan',sx:ev.offsetX,sy:ev.offsetY,ox,oy};draw();return}
+ if(mode==='nc'){let best=null,bd=.45;st.parts.forEach(p=>pinsW(p).forEach(([x,y],i)=>{const d=Math.hypot(wx-x,wy-y);if(d<bd){bd=d;best=[p,i]}}));
+  if(best){const[p,i]=best;p.nc=p.nc||[];const k=p.nc.indexOf(i);if(k<0)p.nc.push(i);else p.nc.splice(k,1);commit()}return}
+ if(mode==='paste'){doPaste(wx,wy);return}
+ if(mode==='place'){const p={...placeAt(wx,wy),id:st.nid++};st.parts.push(p);commit();return}
+ const h=snap(wx,wy);if(!h)return;
+ if(mode==='wire'){if(!drawPts.length)drawSide=st.dbl?view:'bottom';const l=drawPts.at(-1);if(!l||l.x!==h.x||l.y!==h.y)drawPts.push(h)}
+ else if(mode==='jumper'){if(!jpA)jpA=h;else if(h.x!==jpA.x||h.y!==jpA.y){const a=jpA,dx=h.x-a.x,dy=h.y-a.y,L=Math.hypot(dx,dy);
+  st.jumpers.push({id:st.nid++,a,b:h,c:{x:(a.x+h.x)/2-dy/L*L*.3,y:(a.y+h.y)/2+dx/L*L*.3}});jpA=null;commit()}}
+ else if(mode==='label'){const k=h.x+','+h.y;if(cur)st.labels[k]={n:cur.n,c:cur.c};else delete st.labels[k];commit()}
+ draw()}
+let ev=null;
+cv.addEventListener('pointerdown',e=>{ev=e;cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
+ if(ptrs.size===2){const[a,b]=[...ptrs.values()];pin={d:Math.hypot(a.x-b.x,a.y-b.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2};drag=null;return}
+ if(e.button===2){if(mode==='wire'&&drawPts.length)finishWire();else if(mode!=='select')setMode('select');return}
+ if(e.button===1||space){drag={t:'pan',sx:e.offsetX,sy:e.offsetY,ox,oy};return}
+ mw=s2w(e.offsetX,e.offsetY);down(mw[0],mw[1])});
+cv.addEventListener('pointermove',e=>{ev=e;const X=e.offsetX,Y=e.offsetY;if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:X,y:Y});
+ if(ptrs.size===2&&pin){const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),x=(a.x+b.x)/2,y=(a.y+b.y)/2;ox+=x-pin.x;oy+=y-pin.y;zoomAt(x,y,d/pin.d);pin={d,x,y};draw();return}
+ mw=s2w(X,Y);
+ if(drag){if(drag.t==='pan'){ox=drag.ox+X-drag.sx;oy=drag.oy+Y-drag.sy}
+  else if(drag.t==='wp'){const x=clamp(Math.round(mw[0]),0,st.W-1),y=clamp(Math.round(mw[1]),0,st.H-1),q=drag.w.pts[drag.i];if(x!==q.x||y!==q.y){drag.w.pts=drag.w.pts.map((z,k)=>k===drag.i?{x,y}:z);drag.moved=true;netC=null}}
+  else if(drag.t==='box'){drag.x1=mw[0];drag.y1=mw[1];if(drag.moved||Math.hypot(mw[0]-drag.x0,mw[1]-drag.y0)>.2){drag.moved=true;boxSel(drag)}}
+  else if(drag.t==='grp'){const e=drag.e;let dx=Math.round(mw[0]-drag.sx),dy=Math.round(mw[1]-drag.sy);if(e){dx=clamp(dx,-e[0],st.W-1-e[2]);dy=clamp(dy,-e[1],st.H-1-e[3])}
+   if(dx!==drag.dx||dy!==drag.dy){drag.dx=dx;drag.dy=dy;applyGrp(drag,dx,dy);drag.moved=true}}
+  else if(drag.t==='jh'){const j=drag.j;if(drag.h==='c'){const a=j.a,b=j.b;j.c={x:2*mw[0]-(a.x+b.x)/2,y:2*mw[1]-(a.y+b.y)/2}}
+   else{const x=clamp(Math.round(mw[0]),0,st.W-1),y=clamp(Math.round(mw[1]),0,st.H-1);if(x!==j[drag.h].x||y!==j[drag.h].y){j[drag.h]={x,y};drag.moved=true;netC=null}}}}
+ else if(mode==='wire'||mode==='jumper'||mode==='label')snap(mw[0],mw[1]);
+ const px=Math.round(mw[0]),py=Math.round(mw[1]);$('#pos').textContent=px>=0&&py>=0&&px<st.W&&py<st.H?`열 ${st.W-px} · 행 ${py+1}`:'';
+ draw()});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pin=null;if(drag){const t=drag.t;if(t==='box'&&!drag.moved&&drag.hit){const h=drag.hit,i=sels.findIndex(q=>q.k===h.k&&q.id===h.id);if(i<0)sels.push(h);else sels.splice(i,1)}
+  if(t==='grp'&&!drag.moved&&drag.aid!==undefined&&!(pe&&pe.id===drag.aid))pe={id:drag.aid,vi:null};
+  if(t==='wp'&&drag.moved){const w=drag.w;w.pts=w.pts.filter((q,k,a)=>k===0||q.x!==a[k-1].x||q.y!==a[k-1].y);pe.vi=null;if(w.pts.length<2){st.wires=st.wires.filter(z=>z!==w);sels=[];pe=null}}
+  if((drag.moved&&t!=='box')||drag.h==='c')commit();drag=null;if(t==='box'||t==='grp')props();draw()}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('dblclick',()=>{if(mode==='wire')finishWire();else if(mode==='select'){const pw=peWire();if(!pw||pw.pts.length<=2)return;const i=pw.pts.findIndex(q=>Math.hypot(mw[0]-q.x,mw[1]-q.y)<.35);if(i>=0){pw.pts=pw.pts.filter((_,k)=>k!==i);pe.vi=null;commit()}}});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.offsetX,e.offsetY,Math.exp(-e.deltaY*.0015));draw()},{passive:false});
+addEventListener('keydown',e=>{if(!$('#help').hidden||!$('#sv').hidden){if(e.key==='Escape'){$('#help').hidden=true;$('#sv').hidden=true}return}
+ if(e.target.tagName==='INPUT'){if(e.key==='Escape')e.target.blur();return}
+ const k=e.key.toLowerCase();
+ if(e.ctrlKey||e.metaKey){if(k==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(k==='y'){e.preventDefault();redo()}
+  else if(k==='a'){e.preventDefault();setMode('select');sels=st.parts.map(p=>({k:'part',id:p.id})).concat(st.wires.map(w=>({k:'wire',id:w.id})),st.jumpers.map(j=>({k:'jumper',id:j.id})),Object.keys(st.labels).map(k=>({k:'label',id:k})));props();draw()}
+  else if(k==='c'){e.preventDefault();copySel()}else if(k==='x'){e.preventDefault();copySel(true)}else if(k==='v'){e.preventDefault();pasteKey()}return}
+ if(k===' '){space=true;e.preventDefault()}
+ else if(k==='r'){if(mode==='place')prot=(prot+1)%4;else rotSel();draw()}
+ else if(k==='delete'||k==='backspace'){const pw=peWire();if(pw&&pe.vi!=null&&pw.pts.length>2){pw.pts=pw.pts.filter((_,i)=>i!==pe.vi);pe.vi=null;commit()}else delSel()}
+ else if(k==='escape'){if(drawPts.length||jpA){drawPts=[];jpA=null}else setMode('select');draw()}
+ else if(k==='enter'&&mode==='wire')finishWire();
+ else if(k==='f')flip(view==='top'?'bottom':'top')});
+addEventListener('keyup',e=>{if(e.key===' ')space=false});
+
+/* ---------- 파일 ---------- */
+function dl(href,name){const a=document.createElement('a');a.href=href;a.download=name;a.click()}
+$('#bs').onclick=()=>{$('#sv').hidden=false};
+$('#bl').onclick=()=>$('#fi').click();
+$('#fi').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o.W||!o.H)throw 0;st={wires:[],jumpers:[],parts:[],labels:{},nid:1,pre:null,...migrate(o)};
+ $('#bw').value=st.W;$('#bh').value=st.H;$('#bd').checked=!!st.dbl;$('#bc').value=BC();$('#bnm').checked=!!st.showNames;if(window.eoptSync)eoptSync();chips();sels=[];props();commit();fit()}catch(x){alert('불러올 수 없는 파일입니다.')}});e.target.value=''};
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+async function saveAs(name,blob,desc,ext,mime){
+ if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:desc,accept:{[mime]:[ext]}}]});const w=await h.createWritable();await w.write(blob);await w.close();toast('저장했습니다: '+h.name);return true}catch(e){if(e&&e.name==='AbortError')return false}}
+ const u=URL.createObjectURL(blob);dl(u,name);setTimeout(()=>URL.revokeObjectURL(u),2000);toast('다운로드 폴더에 저장했습니다: '+name);return true}
+const SAVES=[['json','작업 파일 (JSON)','.json','application/json','이 프로그램에서 다시 불러와 이어서 작업하는 파일입니다. 백업용으로 가장 권장합니다.'],
+ ['png','이미지 (PNG)','.png','image/png','지금 보고 있는 면(부품면 또는 납땜면) 한 장이 저장됩니다. 다른 면은 먼저 뒤집기(F) 후 저장하세요.'],
+ ['kicad','넷리스트 · KiCad (.net)','.net','text/plain','KiCad 형식의 넷리스트입니다. 회로도의 넷리스트와 비교하거나 KiCad 계열 도구에서 연결 정보를 읽을 때 씁니다.'],
+ ['tel','넷리스트 · OrCAD Telesis (.tel)','.tel','text/plain','OrCAD·Allegro 계열에서 읽는 텍스트 넷리스트(Telesis)입니다.'],
+ ['csv','넷리스트 · 표 (CSV)','.csv','text/csv','엑셀로 열어 보는 표입니다. 넷 이름, 부품 이름, 핀 번호가 들어갑니다.']];
+$('#svl').innerHTML=SAVES.map(a=>'<div class=opt><div><b>'+a[1]+'</b><p>'+a[4]+(a[0]==='kicad'||a[0]==='tel'||a[0]==='csv'?' 저장 전에 ERC 검사를 먼저 실행합니다.':'')+'</p></div><button data-k='+a[0]+'>저장</button></div>').join('');
+async function doSave(k){const S_=SAVES.find(a=>a[0]===k);let blob,name='perfboard'+S_[2];
+ if(k==='json')blob=new Blob([JSON.stringify(st)],{type:S_[3]});
+ else if(k==='png'){render();blob=await new Promise(r=>cv.toBlob(r));name='perfboard-'+(view==='top'?'top':'bottom')+'.png'}
+ else{const r=ercRun(),e=r.filter(x=>x.sev==='error').length;if(e&&!confirm('ERC 오류가 '+e+'개 있습니다. 그래도 내보낼까요?'))return;
+  const B=buildNet();if(!B.nets.length){toast('내보낼 연결이 없습니다 (핀 2개 이상이 이어진 선이 필요합니다)');return}
+  blob=new Blob([k==='kicad'?kicadText(B):k==='tel'?telText(B):csvText(B)],{type:S_[3]+';charset=utf-8'})}
+ if(await saveAs(name,blob,S_[1],S_[2],S_[3]))$('#sv').hidden=true}
+document.querySelectorAll('#svl button').forEach(b=>b.onclick=()=>doSave(b.dataset.k));
+$('#sx').onclick=()=>$('#sv').hidden=true;$('#sv').onclick=e=>{if(e.target.id==='sv')$('#sv').hidden=true};
+/* 이름 표시 / ERC 패널 */
+$('#bnm').onchange=()=>{st.showNames=$('#bnm').checked;persist();draw()};
+$('#ber').onclick=()=>{ercRun();$('#eh').scrollIntoView({block:'start'})};$('#erun').onclick=()=>ercRun();
+$('#eclr').onclick=()=>{ercRes=[];ercSel=-1;ercRender();draw()};
+$('#eopts').innerHTML=ERC_RULES.map(r=>'<label><span>'+r[1]+'</span><input type=checkbox data-r='+r[0]+'></label>').join('');
+function eoptSync(){document.querySelectorAll('#eopts input').forEach(i=>i.checked=ercOn(i.dataset.r))}
+document.querySelectorAll('#eopts input').forEach(i=>i.onchange=()=>{st.erc=st.erc||{};st.erc[i.dataset.r]=i.checked?1:0;persist()});
+
+$('#bn').onclick=()=>{if(confirm('모든 내용을 지우고 새로 시작할까요?')){st={W:st.W,H:st.H,parts:[],wires:[],jumpers:[],labels:{},nid:1,pre:st.pre,dbl:st.dbl,bc:st.bc,ver:3,showNames:st.showNames,erc:st.erc};sels=[];props();commit()}};
+$('#bd').onchange=()=>{const on=$('#bd').checked;if(!on){const n=wl('top').length;if(n&&!confirm(`부품면 선 ${n}개가 삭제됩니다. 단면으로 바꿀까요?`)){$('#bd').checked=true;return}st.wires=wl('bottom');sels=[];props()}st.dbl=on;commit();ui()};
+const BCP=[['#245c37','초록'],['#1f4e8c','파랑'],['#1a1a1a','검정'],['#8c1f1f','빨강'],['#e8e8e0','흰색'],['#c9a227','노랑']];
+$('#bcp').innerHTML=BCP.map(([c,n])=>`<button class=sw2 title=${n} data-c=${c} style="background:${c}"></button>`).join('');
+document.querySelectorAll('#bcp button').forEach(b=>b.onclick=()=>{st.bc=b.dataset.c;$('#bc').value=st.bc;commit()});
+$('#bc').oninput=e=>{st.bc=e.target.value;draw()};$('#bc').onchange=()=>commit();
+$('#bh2').onclick=()=>$('#help').hidden=false;$('#hx').onclick=()=>$('#help').hidden=true;$('#help').onclick=e=>{if(e.target.id==='help')$('#help').hidden=true};
+$('#le').onclick=()=>{if(!cur||cur.i===undefined){toast('수정할 색을 먼저 고르세요');return}const L=st.pre=(st.pre||PRE).map(a=>a.slice()),i=+cur.i,old=L[i][0],n=$('#ln').value.trim()||old,c=$('#lc').value;
+ Object.values(st.labels).forEach(l=>{if(l.n===old){l.n=n;l.c=c}});L[i]=[n,c];cur={n,c,i};netC=null;chips();commit()};
+$('#ld').onclick=()=>{if(!cur||cur.i===undefined){toast('삭제할 색을 먼저 고르세요');return}st.pre=(st.pre||PRE).filter((_,i)=>i!==+cur.i);cur=null;chips();commit()};
+$('#bf').onclick=()=>flip(view==='top'?'bottom':'top');$('#bu').onclick=undo;$('#br').onclick=redo;$('#bfit').onclick=fit;
+['bw','bh'].forEach(id=>$('#'+id).onchange=()=>{st.W=clamp(+$('#bw').value||30,2,200);st.H=clamp(+$('#bh').value||20,2,200);$('#bw').value=st.W;$('#bh').value=st.H;$('#bd').checked=!!st.dbl;$('#bc').value=BC();$('#bnm').checked=!!st.showNames;if(window.eoptSync)eoptSync();commit();fit()});
+$('#la').onclick=()=>{const n=$('#ln').value.trim()||'색',c=$('#lc').value;st.pre=(st.pre||PRE).concat([[n,c]]);cur={n,c,i:st.pre.length-1};chips();setMode('label');commit()};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+$('#parts').innerHTML=Object.entries(DEF).map(([k,d])=>`<button data-p=${k}>${d.n}</button>`).join('');
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{prot=0;setMode('place',b.dataset.p)});
+
+/* ---------- 시작 ---------- */
+function size(){dpr=devicePixelRatio||1;const r=cv.getBoundingClientRect();cw=r.width;ch=r.height;cv.width=cw*dpr;cv.height=ch*dpr;draw()}
+new ResizeObserver(size).observe(cv.parentElement);
+try{const s=localStorage.getItem(KEY)||localStorage.getItem('perfboard-v1');if(s){st={...st,...migrate(JSON.parse(s))};localStorage.setItem(KEY,JSON.stringify(st))}}catch(e){}
+$('#bw').value=st.W;$('#bh').value=st.H;$('#bd').checked=!!st.dbl;$('#bc').value=BC();$('#bnm').checked=!!st.showNames;if(window.eoptSync)eoptSync();hist=[JSON.stringify(st)];hi=0;chips();props();ui();size();fit();
+</script></body></html>dth:100%;height:100%;touch-action:none;display:block}
 footer{grid-column:1/3;padding:4px 10px;background:var(--p);border-top:1px solid var(--l);color:var(--d);display:flex;justify-content:space-between;gap:10px}
 button,input{font:inherit;color:var(--t);background:var(--l);border:1px solid #3a424e;border-radius:5px;padding:4px 8px}
 button{cursor:pointer}button:hover{border-color:var(--a)}
